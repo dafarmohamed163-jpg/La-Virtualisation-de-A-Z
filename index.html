@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Virtualisation de A à Z</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050d1a;
+    --bg2: #0a1628;
+    --bg3: #0f1f38;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --border: rgba(0,212,255,0.15);
+    --card: rgba(255,255,255,0.03);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* BACKGROUND GRID */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(5,13,26,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+  }
+
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 1.5rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--accent); }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8rem 2rem 4rem;
+    overflow: hidden;
+  }
+
+  .hero-orb {
+    position: absolute;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,212,255,0.08) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: pulse 6s ease-in-out infinite;
+  }
+
+  .hero-orb2 {
+    position: absolute;
+    width: 400px; height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(124,58,237,0.08) 0%, transparent 70%);
+    top: 30%; left: 20%;
+    animation: pulse 8s ease-in-out infinite reverse;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.15); }
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.25);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 0.78rem;
+    color: var(--accent);
+    font-weight: 500;
+    margin-bottom: 2rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(2.8rem, 6vw, 5.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 span {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 1.2rem;
+    color: var(--text-muted);
+    max-width: 640px;
+    margin: 0 auto 3rem;
+    font-weight: 300;
+  }
+
+  .hero-cta {
+    display: inline-flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #050d1a;
+    padding: 14px 28px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,212,255,0.3); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--text);
+    padding: 14px 28px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* STATS */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin: 0 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .stat {
+    background: var(--bg2);
+    padding: 2rem;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .stat-label { font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; }
+
+  /* SECTIONS */
+  section {
+    position: relative;
+    z-index: 1;
+    padding: 6rem 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-tag {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    margin-bottom: 1rem;
+  }
+
+  .section-desc {
+    color: var(--text-muted);
+    font-size: 1.05rem;
+    max-width: 600px;
+    margin-bottom: 3rem;
+    font-weight: 300;
+  }
+
+  /* DIVIDER */
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 0 auto;
+  }
+
+  /* CARDS GRID */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .card:hover {
+    border-color: rgba(0,212,255,0.35);
+    transform: translateY(-4px);
+    background: rgba(0,212,255,0.03);
+  }
+
+  .card:hover::before { opacity: 1; }
+
+  .card-icon {
+    width: 48px; height: 48px;
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .card h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+    color: var(--text);
+  }
+
+  .card p { font-size: 0.9rem; color: var(--text-muted); line-height: 1.7; }
+
+  /* CONCEPT DETAIL */
+  .concept-block {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .concept-block h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    color: var(--accent);
+  }
+
+  .concept-block p { color: var(--text-muted); margin-bottom: 1rem; line-height: 1.8; }
+
+  .concept-block ul {
+    list-style: none;
+    margin-top: 1rem;
+  }
+
+  .concept-block ul li {
+    padding: 0.5rem 0;
+    padding-left: 1.5rem;
+    position: relative;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+
+  .concept-block ul li::before {
+    content: '▸';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-size: 0.8rem;
+  }
+
+  /* TWO COLUMNS */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  /* TABLE */
+  .table-wrapper {
+    overflow-x: auto;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  thead {
+    background: rgba(0,212,255,0.07);
+  }
+
+  th {
+    padding: 1rem 1.25rem;
+    text-align: left;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    color: var(--accent);
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 0.9rem 1.25rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: var(--text-muted);
+  }
+
+  tbody tr:hover { background: rgba(0,212,255,0.03); }
+  tbody tr:last-child td { border-bottom: none; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  .badge-green { background: rgba(16,185,129,0.12); color: #10b981; }
+  .badge-blue { background: rgba(0,212,255,0.1); color: var(--accent); }
+  .badge-purple { background: rgba(124,58,237,0.12); color: #a78bfa; }
+  .badge-orange { background: rgba(249,115,22,0.12); color: #fb923c; }
+
+  /* QUIZ */
+  .quiz-container {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2.5rem;
+  }
+
+  .quiz-q {
+    display: none;
+  }
+
+  .quiz-q.active { display: block; }
+
+  .quiz-question {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+    line-height: 1.4;
+  }
+
+  .quiz-options {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .quiz-option {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    transition: all 0.2s;
+    text-align: left;
+  }
+
+  .quiz-option:hover { border-color: var(--accent); color: var(--text); }
+  .quiz-option.correct { border-color: var(--accent3); color: var(--accent3); background: rgba(16,185,129,0.07); }
+  .quiz-option.wrong { border-color: #ef4444; color: #ef4444; background: rgba(239,68,68,0.07); }
+
+  .quiz-feedback {
+    font-size: 0.88rem;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    margin-bottom: 1.25rem;
+    display: none;
+  }
+
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct { background: rgba(16,185,129,0.08); color: var(--accent3); }
+  .quiz-feedback.wrong { background: rgba(239,68,68,0.08); color: #ef4444; }
+
+  .quiz-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .quiz-progress {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .quiz-btn {
+    background: var(--accent);
+    color: #050d1a;
+    border: none;
+    padding: 10px 22px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .quiz-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,212,255,0.3); }
+  .quiz-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* GLOSSARY */
+  .glossary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1rem;
+  }
+
+  .glossary-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    transition: border-color 0.2s;
+  }
+
+  .glossary-item:hover { border-color: rgba(0,212,255,0.3); }
+
+  .glossary-term {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+
+  .glossary-def { font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; }
+
+  /* TIMELINE */
+  .timeline {
+    position: relative;
+    padding-left: 2rem;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(180deg, var(--accent), var(--accent2), transparent);
+  }
+
+  .timeline-item {
+    position: relative;
+    padding-bottom: 2.5rem;
+  }
+
+  .timeline-dot {
+    position: absolute;
+    left: -2rem;
+    top: 4px;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--accent);
+  }
+
+  .timeline-year {
+    font-size: 0.78rem;
+    color: var(--accent);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.35rem;
+  }
+
+  .timeline-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.35rem;
+  }
+
+  .timeline-desc { font-size: 0.88rem; color: var(--text-muted); }
+
+  /* ARCHITECTURE DIAGRAM */
+  .arch-diagram {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    font-size: 0.82rem;
+  }
+
+  .arch-layer {
+    background: rgba(0,212,255,0.04);
+    border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 10px;
+    padding: 1rem 1.5rem;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .arch-layer-label {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 0.82rem;
+    min-width: 120px;
+  }
+
+  .arch-layer-content {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .arch-box {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .arch-arrow {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    margin: 2px 0;
+  }
+
+  /* FOOTER */
+  footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 3rem 2rem;
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+
+  footer strong { color: var(--accent); }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .nav-links { display: none; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .two-col { grid-template-columns: 1fr; }
+    .arch-layer { flex-direction: column; align-items: flex-start; }
+  }
+
+  /* SCROLL ANIMATION */
+  .fade-in {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+
+  .fade-in.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">⬡ VirtualTech</div>
+  <ul class="nav-links">
+    <li><a href="#intro">Introduction</a></li>
+    <li><a href="#types">Types</a></li>
+    <li><a href="#hyperviseurs">Hyperviseurs</a></li>
+    <li><a href="#conteneurs">Conteneurs</a></li>
+    <li><a href="#cloud">Cloud</a></li>
+    <li><a href="#comparatif">Comparatif</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+    <li><a href="#glossaire">Glossaire</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-orb"></div>
+  <div class="hero-orb2"></div>
+  <div style="position:relative; z-index:1;">
+    <div class="hero-badge">📚 Guide complet 2024</div>
+    <h1>La <span>Virtualisation</span><br>de A à Z</h1>
+    <p class="hero-sub">Tout ce que vous devez savoir sur la virtualisation : des concepts fondamentaux aux architectures cloud modernes, expliqués clairement et en détail.</p>
+    <div class="hero-cta">
+      <a href="#intro" class="btn-primary">Commencer →</a>
+      <a href="#quiz" class="btn-secondary">Tester mes connaissances</a>
+    </div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div style="position:relative; z-index:1; padding: 0 2rem 6rem; max-width: 1000px; margin: 0 auto;">
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-num">8</div>
+      <div class="stat-label">Chapitres couverts</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">50+</div>
+      <div class="stat-label">Concepts expliqués</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">10</div>
+      <div class="stat-label">Questions de quiz</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">100%</div>
+      <div class="stat-label">Gratuit & complet</div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- SECTION 1: INTRODUCTION -->
+<section id="intro">
+  <div class="section-tag">Chapitre 01</div>
+  <h2 class="section-title">Introduction à la Virtualisation</h2>
+  <p class="section-desc">La virtualisation est une technologie fondamentale de l'informatique moderne qui permet de créer des versions virtuelles de ressources physiques.</p>
+
+  <div class="two-col fade-in">
+    <div>
+      <div class="concept-block">
+        <h3>Qu'est-ce que la virtualisation ?</h3>
+        <p>La virtualisation est une technique qui consiste à créer une représentation logicielle (virtuelle) de quelque chose, comme un serveur, un système de stockage, un réseau ou même un système d'exploitation. Elle permet de faire fonctionner plusieurs systèmes d'exploitation et applications sur un seul serveur physique simultanément.</p>
+        <p>En pratique, un logiciel appelé <strong style="color:var(--accent)">hyperviseur</strong> s'intercale entre le matériel physique et les machines virtuelles (VM). Il gère et alloue les ressources hardware aux différentes VM de manière isolée et sécurisée.</p>
+        <ul>
+          <li>Isolation complète entre les environnements virtuels</li>
+          <li>Partage efficace des ressources physiques</li>
+          <li>Portabilité des machines virtuelles</li>
+          <li>Abstraction du matériel sous-jacent</li>
+          <li>Snapshots et sauvegardes simplifiées</li>
+        </ul>
+      </div>
+
+      <div class="concept-block">
+        <h3>Avantages clés</h3>
+        <p>La virtualisation apporte des bénéfices considérables pour les entreprises et les professionnels IT :</p>
+        <ul>
+          <li><strong style="color:var(--accent)">Réduction des coûts :</strong> Moins de serveurs physiques = moins d'énergie, moins d'espace</li>
+          <li><strong style="color:var(--accent)">Haute disponibilité :</strong> Migration à chaud des VM sans interruption de service</li>
+          <li><strong style="color:var(--accent)">Reprise après sinistre :</strong> Restauration rapide depuis des snapshots</li>
+          <li><strong style="color:var(--accent)">Scalabilité :</strong> Ajout rapide de nouvelles VM en quelques minutes</li>
+          <li><strong style="color:var(--accent)">Isolation :</strong> Un crash dans une VM n'affecte pas les autres</li>
+          <li><strong style="color:var(--accent)">Test et développement :</strong> Environnements jetables faciles à recréer</li>
+          <li><strong style="color:var(--accent)">Green IT :</strong> Réduction de l'empreinte carbone globale</li>
+        </ul>
+      </div>
+    </div>
+
+    <div>
+      <!-- Historique -->
+      <div class="concept-block">
+        <h3>Historique de la virtualisation</h3>
+        <div class="timeline">
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-year">1960s</div>
+            <div class="timeline-title">IBM Mainframes</div>
+            <div class="timeline-desc">IBM développe les premières formes de virtualisation sur ses mainframes IBM 360/370 pour partager les ressources entre plusieurs utilisateurs (time-sharing).</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-year">1999</div>
+            <div class="timeline-title">VMware ESX Server</div>
+            <div class="timeline-desc">VMware révolutionne l'industrie avec le premier hyperviseur de type 1 pour architectures x86, rendant la virtualisation accessible aux serveurs standards.</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-year">2003</div>
+            <div class="timeline-title">Xen & Open Source</div>
+            <div class="timeline-desc">Le projet Xen introduit la virtualisation open source, suivi par KVM intégré au noyau Linux en 2007.</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-year">2006</div>
+            <div class="timeline-title">Amazon EC2</div>
+            <div class="timeline-desc">AWS lance EC2, démocratisant la virtualisation cloud à grande échelle et inaugurant l'ère du cloud computing.</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-year">2013</div>
+            <div class="timeline-title">Docker & Conteneurs</div>
+            <div class="timeline-desc">Docker popularise les conteneurs Linux, offrant une alternative légère aux machines virtuelles traditionnelles.</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-year">2024</div>
+            <div class="timeline-title">IA & Edge Computing</div>
+            <div class="timeline-desc">La virtualisation s'adapte aux workloads GPU pour l'IA, au edge computing et aux architectures serverless modernes.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 2: TYPES -->
+<section id="types">
+  <div class="section-tag">Chapitre 02</div>
+  <h2 class="section-title">Types de Virtualisation</h2>
+  <p class="section-desc">Il existe de nombreuses formes de virtualisation, chacune ciblant des ressources ou des besoins spécifiques.</p>
+
+  <div class="cards-grid fade-in">
+    <div class="card">
+      <div class="card-icon">🖥️</div>
+      <h3>Virtualisation de serveurs</h3>
+      <p>La forme la plus courante. Un serveur physique est divisé en plusieurs serveurs virtuels (VM), chacun avec son propre OS, CPU, RAM et stockage virtuels. Permet d'atteindre des taux de consolidation de 10:1 à 20:1. Exemples : VMware vSphere, Microsoft Hyper-V, KVM, Proxmox VE.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🌐</div>
+      <h3>Virtualisation réseau (NFV/SDN)</h3>
+      <p>Découple les fonctions réseau du matériel physique. Le SDN (Software-Defined Networking) sépare le plan de contrôle du plan de données. La NFV (Network Functions Virtualization) virtualise les équipements réseau comme les firewalls, load balancers et routeurs. Exemples : VMware NSX, OpenStack Neutron, Cisco ACI.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">💾</div>
+      <h3>Virtualisation du stockage</h3>
+      <p>Regroupe plusieurs unités de stockage physiques en un pool logique unique géré de manière centralisée. Facilite la gestion, améliore les performances et simplifie la réplication. Exemples : VMware vSAN, NetApp ONTAP, Ceph, IBM Spectrum Virtualize, SAN/NAS virtualisés.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🖱️</div>
+      <h3>Virtualisation du bureau (VDI)</h3>
+      <p>Les postes de travail sont hébergés sur des serveurs centraux et accessibles à distance. Les utilisateurs peuvent se connecter depuis n'importe quel terminal. Exemples : VMware Horizon, Citrix Virtual Apps and Desktops, Microsoft RDS, Amazon WorkSpaces. Idéal pour le télétravail sécurisé.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">📦</div>
+      <h3>Virtualisation par conteneurs</h3>
+      <p>Contrairement aux VM complètes, les conteneurs partagent le noyau du système hôte mais isolent l'espace utilisateur. Plus légers et démarrant en quelques secondes. Idéal pour les microservices et le CI/CD. Exemples : Docker, Podman, containerd, LXC. Orchestration : Kubernetes, Docker Swarm.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">☁️</div>
+      <h3>Virtualisation cloud (IaaS)</h3>
+      <p>Infrastructure as a Service : des ressources virtualisées (VM, stockage, réseau) sont fournies à la demande via internet. Modèle pay-as-you-go. Exemples : Amazon EC2, Google Compute Engine, Microsoft Azure VMs, OVHcloud, Scaleway. Gestion via API, CLI ou console web.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">⚡</div>
+      <h3>Virtualisation des applications</h3>
+      <p>Les applications sont encapsulées et peuvent s'exécuter sans installation traditionnelle sur le système hôte. Isolation du logiciel du système d'exploitation. Exemples : Microsoft App-V, VMware ThinApp, Citrix Virtual Apps, AppImage sur Linux, formats Snap et Flatpak.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔧</div>
+      <h3>Virtualisation matérielle (hardware)</h3>
+      <p>S'appuie sur des extensions processeur dédiées : Intel VT-x et AMD-V pour les CPU x86, et ARM Virtualization Extensions. Ces extensions permettent à l'hyperviseur d'avoir un contrôle total sur les instructions privilégiées exécutées par les machines virtuelles, améliorant performance et sécurité.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🤖</div>
+      <h3>Virtualisation GPU (vGPU)</h3>
+      <p>Permet de partager un GPU physique entre plusieurs VM ou conteneurs. Essentiel pour les workloads IA/ML, le rendu 3D et le traitement d'images. Exemples : NVIDIA GRID / vGPU, AMD MxGPU, Intel GVT-g. Très demandé dans les plateformes cloud pour l'entraînement de modèles d'IA.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 3: HYPERVISEURS -->
+<section id="hyperviseurs">
+  <div class="section-tag">Chapitre 03</div>
+  <h2 class="section-title">Les Hyperviseurs</h2>
+  <p class="section-desc">L'hyperviseur est le composant central de la virtualisation. Il en existe deux types principaux, chacun avec ses avantages spécifiques.</p>
+
+  <div class="two-col fade-in" style="margin-bottom: 3rem;">
+    <div class="concept-block">
+      <h3>🔷 Type 1 — Bare-Metal (natif)</h3>
+      <p>L'hyperviseur de type 1 s'installe directement sur le matériel physique, sans système d'exploitation hôte intermédiaire. Il constitue lui-même le système d'exploitation de la machine.</p>
+      <p><strong style="color:var(--accent)">Avantages :</strong> Performances maximales, latence minimale, isolation renforcée, plus sécurisé car moins de couches logicielles. Idéal pour la production.</p>
+      <p><strong style="color:var(--accent)">Exemples :</strong></p>
+      <ul>
+        <li>VMware ESXi / vSphere — leader du marché entreprise</li>
+        <li>Microsoft Hyper-V — intégré à Windows Server</li>
+        <li>KVM (Kernel-based Virtual Machine) — intégré à Linux</li>
+        <li>Xen Project — utilisé par AWS, Citrix XenServer</li>
+        <li>Proxmox VE — solution open source populaire</li>
+        <li>Oracle VM Server — basé sur Xen</li>
+      </ul>
+    </div>
+    <div class="concept-block">
+      <h3>🔶 Type 2 — Hosted (hébergé)</h3>
+      <p>L'hyperviseur de type 2 s'installe comme une application au-dessus d'un système d'exploitation hôte existant (Windows, Linux, macOS). Les VM s'exécutent en tant que processus de l'OS hôte.</p>
+      <p><strong style="color:var(--accent)">Avantages :</strong> Installation facile, idéal pour les postes de développeurs et les tests. Pas besoin de matériel dédié.</p>
+      <p><strong style="color:var(--accent)">Exemples :</strong></p>
+      <ul>
+        <li>VMware Workstation / Fusion — standard professionnel</li>
+        <li>Oracle VirtualBox — gratuit et open source</li>
+        <li>Parallels Desktop — optimisé pour macOS</li>
+        <li>QEMU — émulateur et virtualiseur open source</li>
+        <li>Microsoft Virtual PC — solution basique Windows</li>
+        <li>UTM — virtualisation sur Apple Silicon (M1/M2/M3)</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Architecture diagram -->
+  <div class="arch-diagram fade-in">
+    <p style="font-family:'Syne',sans-serif; font-weight:700; color:var(--accent); margin-bottom:1.5rem; font-size:0.9rem; text-transform:uppercase; letter-spacing:0.08em;">Architecture Hyperviseur Type 1</p>
+    <div class="arch-layer">
+      <span class="arch-layer-label">VM 1</span>
+      <div class="arch-layer-content">
+        <span class="arch-box">App 1</span><span class="arch-box">App 2</span><span class="arch-box">OS Invité (Linux)</span>
+      </div>
+    </div>
+    <div class="arch-layer">
+      <span class="arch-layer-label">VM 2</span>
+      <div class="arch-layer-content">
+        <span class="arch-box">App 3</span><span class="arch-box">App 4</span><span class="arch-box">OS Invité (Windows)</span>
+      </div>
+    </div>
+    <div class="arch-layer">
+      <span class="arch-layer-label">VM 3</span>
+      <div class="arch-layer-content">
+        <span class="arch-box">App 5</span><span class="arch-box">OS Invité (FreeBSD)</span>
+      </div>
+    </div>
+    <div class="arch-layer" style="border-color: rgba(0,212,255,0.4); background: rgba(0,212,255,0.07);">
+      <span class="arch-layer-label" style="color: #ffffff;">Hyperviseur T1</span>
+      <div class="arch-layer-content">
+        <span class="arch-box" style="border-color: rgba(0,212,255,0.3); color: var(--accent);">Gestionnaire de ressources</span>
+        <span class="arch-box" style="border-color: rgba(0,212,255,0.3); color: var(--accent);">Scheduler CPU</span>
+        <span class="arch-box" style="border-color: rgba(0,212,255,0.3); color: var(--accent);">Gestion mémoire</span>
+        <span class="arch-box" style="border-color: rgba(0,212,255,0.3); color: var(--accent);">I/O virtuels</span>
+      </div>
+    </div>
+    <div class="arch-layer" style="background: rgba(124,58,237,0.05); border-color: rgba(124,58,237,0.2);">
+      <span class="arch-layer-label" style="color: #a78bfa;">Matériel physique</span>
+      <div class="arch-layer-content">
+        <span class="arch-box">CPU (Intel/AMD)</span><span class="arch-box">RAM</span><span class="arch-box">NIC</span><span class="arch-box">SSD/HDD</span><span class="arch-box">GPU</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 4: CONTENEURS -->
+<section id="conteneurs">
+  <div class="section-tag">Chapitre 04</div>
+  <h2 class="section-title">Conteneurs vs Machines Virtuelles</h2>
+  <p class="section-desc">Deux approches complémentaires avec des cas d'usage distincts. Comprendre leurs différences est essentiel pour choisir la bonne technologie.</p>
+
+  <div class="two-col fade-in" style="margin-bottom: 2rem;">
+    <div class="concept-block">
+      <h3>🐳 Conteneurs (Docker / LXC)</h3>
+      <p>Un conteneur est une unité standardisée de logiciel qui empaquète le code et toutes ses dépendances. Les conteneurs partagent le noyau Linux de l'hôte et démarrent en quelques millisecondes.</p>
+      <ul>
+        <li>Démarrage quasi-instantané (< 1 seconde)</li>
+        <li>Très faible empreinte mémoire (quelques Mo)</li>
+        <li>Portabilité maximale : "Build once, run anywhere"</li>
+        <li>Idéal pour les microservices et DevOps/CI-CD</li>
+        <li>Isolation via namespaces et cgroups Linux</li>
+        <li>Partage du noyau = moins sécurisé qu'une VM</li>
+        <li>Docker Hub : registry avec des milliers d'images</li>
+        <li>Orchestration : Kubernetes, Docker Swarm, Nomad</li>
+      </ul>
+    </div>
+    <div class="concept-block">
+      <h3>💻 Machines Virtuelles</h3>
+      <p>Une VM émule un ordinateur complet avec son propre noyau OS. Elle est plus lourde mais offre une isolation totale du matériel et du système d'exploitation.</p>
+      <ul>
+        <li>Démarrage en 30 secondes à plusieurs minutes</li>
+        <li>Empreinte mémoire importante (plusieurs Go)</li>
+        <li>OS invité complet et indépendant</li>
+        <li>Isolation maximale : meilleure sécurité</li>
+        <li>Peut faire tourner n'importe quel OS (Windows sur Linux)</li>
+        <li>Snapshots complets de l'état système</li>
+        <li>Idéal pour les applications legacy et les workloads stateful</li>
+        <li>Migration à chaud (vMotion, Live Migration)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="concept-block fade-in">
+    <h3>Kubernetes — L'orchestration de conteneurs</h3>
+    <p>Kubernetes (K8s) est la plateforme d'orchestration open source leader pour gérer des milliers de conteneurs en production. Développé initialement par Google et maintenant géré par la CNCF (Cloud Native Computing Foundation).</p>
+    <div class="cards-grid" style="margin-top:1.5rem;">
+      <div class="card" style="padding:1.25rem;">
+        <h3 style="font-size:0.95rem;">Pods</h3>
+        <p>L'unité de base de Kubernetes. Un pod contient un ou plusieurs conteneurs partageant le réseau et le stockage.</p>
+      </div>
+      <div class="card" style="padding:1.25rem;">
+        <h3 style="font-size:0.95rem;">Deployments</h3>
+        <p>Gère le déploiement et la mise à l'échelle des pods. Assure la haute disponibilité avec des rolling updates.</p>
+      </div>
+      <div class="card" style="padding:1.25rem;">
+        <h3 style="font-size:0.95rem;">Services</h3>
+        <p>Abstraction réseau stable pour exposer les pods. Équilibrage de charge interne et DNS automatique.</p>
+      </div>
+      <div class="card" style="padding:1.25rem;">
+        <h3 style="font-size:0.95rem;">Ingress</h3>
+        <p>Gère l'accès HTTP/HTTPS externe aux services, avec routing basé sur les URL et terminaison TLS.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 5: CLOUD -->
+<section id="cloud">
+  <div class="section-tag">Chapitre 05</div>
+  <h2 class="section-title">Virtualisation dans le Cloud</h2>
+  <p class="section-desc">Le cloud computing repose entièrement sur la virtualisation. Les trois grands providers proposent des services d'infrastructure virtualisée à l'échelle mondiale.</p>
+
+  <div class="cards-grid fade-in" style="margin-bottom: 2rem;">
+    <div class="card">
+      <div class="card-icon">🟡</div>
+      <h3>Amazon Web Services (AWS)</h3>
+      <p>Leader mondial du cloud. Services de virtualisation clés : <strong style="color:var(--accent)">EC2</strong> (instances Xen/Nitro), <strong style="color:var(--accent)">EKS</strong> (Kubernetes managé), <strong style="color:var(--accent)">ECS</strong> (Docker managé), <strong style="color:var(--accent)">Lambda</strong> (serverless), <strong style="color:var(--accent)">EBS</strong> (stockage bloc), <strong style="color:var(--accent)">VPC</strong> (réseau isolé). Plateforme Nitro : hyperviseur propriétaire ultra-performant basé sur KVM.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔵</div>
+      <h3>Microsoft Azure</h3>
+      <p>Deuxième cloud mondial, fort en entreprise. Services clés : <strong style="color:var(--accent)">Azure VMs</strong> (Hyper-V), <strong style="color:var(--accent)">AKS</strong> (Kubernetes), <strong style="color:var(--accent)">Azure Functions</strong> (serverless), <strong style="color:var(--accent)">Azure Virtual Desktop</strong> (VDI cloud), <strong style="color:var(--accent)">Azure NetApp Files</strong> (stockage). Intégration forte avec Active Directory et l'écosystème Microsoft.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔴</div>
+      <h3>Google Cloud Platform (GCP)</h3>
+      <p>Fort en IA/ML et Big Data. Services clés : <strong style="color:var(--accent)">Compute Engine</strong> (KVM), <strong style="color:var(--accent)">GKE</strong> (Kubernetes — Google est le créateur de K8s), <strong style="color:var(--accent)">Cloud Run</strong> (conteneurs serverless), <strong style="color:var(--accent)">Vertex AI</strong> (ML), <strong style="color:var(--accent)">Cloud Spanner</strong> (DB globale). Réseau mondial backbone premium.</p>
+    </div>
+  </div>
+
+  <div class="concept-block fade-in">
+    <h3>Modèles de service cloud</h3>
+    <div class="cards-grid" style="margin-top:1rem;">
+      <div class="card" style="padding:1.25rem;">
+        <div class="badge badge-blue" style="margin-bottom:0.75rem;">IaaS</div>
+        <h3 style="font-size:0.95rem;">Infrastructure as a Service</h3>
+        <p>Vous gérez : OS, runtime, apps. Le provider gère : virtualisation, serveurs, stockage, réseau. Exemples : EC2, Azure VM, GCE.</p>
+      </div>
+      <div class="card" style="padding:1.25rem;">
+        <div class="badge badge-purple" style="margin-bottom:0.75rem;">PaaS</div>
+        <h3 style="font-size:0.95rem;">Platform as a Service</h3>
+        <p>Vous gérez : les applications et données. Le provider gère tout le reste. Exemples : Heroku, Google App Engine, Azure App Service.</p>
+      </div>
+      <div class="card" style="padding:1.25rem;">
+        <div class="badge badge-green" style="margin-bottom:0.75rem;">SaaS</div>
+        <h3 style="font-size:0.95rem;">Software as a Service</h3>
+        <p>Application complète livrée via internet. Aucune gestion infrastructure. Exemples : Gmail, Salesforce, Microsoft 365, Slack.</p>
+      </div>
+      <div class="card" style="padding:1.25rem;">
+        <div class="badge badge-orange" style="margin-bottom:0.75rem;">FaaS</div>
+        <h3 style="font-size:0.95rem;">Function as a Service (Serverless)</h3>
+        <p>Exécution de fonctions à la demande, facturation à l'invocation. Exemples : AWS Lambda, Azure Functions, Google Cloud Functions.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 6: COMPARATIF -->
+<section id="comparatif">
+  <div class="section-tag">Chapitre 06</div>
+  <h2 class="section-title">Tableau Comparatif des Hyperviseurs</h2>
+  <p class="section-desc">Comparez les principales solutions d'hyperviseurs du marché selon leurs caractéristiques techniques et commerciales.</p>
+
+  <div class="table-wrapper fade-in">
+    <table>
+      <thead>
+        <tr>
+          <th>Hyperviseur</th>
+          <th>Type</th>
+          <th>OS Hôte</th>
+          <th>Licence</th>
+          <th>Performance</th>
+          <th>Cas d'usage</th>
+          <th>Limite VM max</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong style="color:var(--text)">VMware ESXi 8</strong></td>
+          <td><span class="badge badge-blue">Type 1</span></td>
+          <td>Aucun</td>
+          <td>Propriétaire (Broadcom)</td>
+          <td>⭐⭐⭐⭐⭐</td>
+          <td>Entreprise, datacenter</td>
+          <td>1024 VM/hôte</td>
+        </tr>
+        <tr>
+          <td><strong style="color:var(--text)">Microsoft Hyper-V</strong></td>
+          <td><span class="badge badge-blue">Type 1</span></td>
+          <td>Windows Server</td>
+          <td>Inclus Windows Server</td>
+          <td>⭐⭐⭐⭐</td>
+          <td>Environnements Windows</td>
+          <td>1024 VM/hôte</td>
+        </tr>
+        <tr>
+          <td><strong style="color:var(--text)">KVM</strong></td>
+          <td><span class="badge badge-blue">Type 1</span></td>
+          <td>Linux</td>
+          <td>Open source (GPL)</td>
+          <td>⭐⭐⭐⭐⭐</td>
+          <td>Cloud, OpenStack</td>
+          <td>Illimité (RAM)</td>
+        </tr>
+        <tr>
+          <td><strong style="color:var(--text)">Proxmox VE</strong></td>
+          <td><span class="badge badge-blue">Type 1</span></td>
+          <td>Debian Linux</td>
+          <td>Open source + support payant</td>
+          <td>⭐⭐⭐⭐</td>
+          <td>PME, homelab</td>
+          <td>Illimité (RAM)</td>
+        </tr>
+        <tr>
+          <td><strong style="color:var(--text)">Xen Project</strong></td>
+          <td><span class="badge badge-blue">Type 1</span></td>
+          <td>Aucun (dom0)</td>
+          <td>Open source (GPLv2)</td>
+          <td>⭐⭐⭐⭐</td>
+          <td>Clouds publics (AWS)</td>
+          <td>Illimité (RAM)</td>
+        </tr>
+        <tr>
+          <td><strong style="color:var(--text)">VirtualBox</strong></td>
+          <td><span class="badge badge-purple">Type 2</span></td>
+          <td>Win/Linux/macOS</td>
+          <td>Open source (GPL)</td>
+          <td>⭐⭐⭐</td>
+          <td>Dev/Test, desktop</td>
+          <td>~32 VM</td>
+        </tr>
+        <tr>
+          <td><strong style="color:var(--text)">VMware Workstation</strong></td>
+          <td><span class="badge badge-purple">Type 2</span></td>
+          <td>Win/Linux</td>
+          <td>Propriétaire</td>
+          <td>⭐⭐⭐⭐</td>
+          <td>Dev, test avancé</td>
+          <td>~20 VM</td>
+        </tr>
+        <tr>
+          <td><strong style="color:var(--text)">Parallels Desktop</strong></td>
+          <td><span class="badge badge-purple">Type 2</span></td>
+          <td>macOS (M1/M2/M3)</td>
+          <td>Propriétaire</td>
+          <td>⭐⭐⭐⭐</td>
+          <td>Mac + Windows</td>
+          <td>~10 VM</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="margin-top: 3rem;" class="fade-in">
+    <h3 style="font-family:'Syne',sans-serif; font-size:1.4rem; margin-bottom:1.5rem;">VM vs Conteneurs vs Serverless</h3>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Critère</th>
+            <th>Machine Virtuelle</th>
+            <th>Conteneur Docker</th>
+            <th>Serverless (FaaS)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Démarrage</td>
+            <td>30 sec – 5 min</td>
+            <td>&lt; 1 seconde</td>
+            <td>~100ms (cold start)</td>
+          </tr>
+          <tr>
+            <td>Isolation</td>
+            <td><span class="badge badge-green">Maximale</span></td>
+            <td><span class="badge badge-blue">Bonne</span></td>
+            <td><span class="badge badge-blue">Bonne</span></td>
+          </tr>
+          <tr>
+            <td>Empreinte mémoire</td>
+            <td>512MB – plusieurs Go</td>
+            <td>Quelques Mo</td>
+            <td>Quasi nulle (idle)</td>
+          </tr>
+          <tr>
+            <td>OS invité</td>
+            <td>OS complet indépendant</td>
+            <td>Partage noyau hôte</td>
+            <td>Aucun (géré provider)</td>
+          </tr>
+          <tr>
+            <td>Portabilité</td>
+            <td>Moyenne (format OVA/VMDK)</td>
+            <td><span class="badge badge-green">Excellente</span></td>
+            <td>Dépend du provider</td>
+          </tr>
+          <tr>
+            <td>Coût au repos</td>
+            <td>Facturé en permanence</td>
+            <td>Facturé en permanence</td>
+            <td><span class="badge badge-green">Gratuit si inactif</span></td>
+          </tr>
+          <tr>
+            <td>Complexité gestion</td>
+            <td>Élevée</td>
+            <td>Moyenne (+ K8s)</td>
+            <td><span class="badge badge-green">Faible</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 7: QUIZ -->
+<section id="quiz">
+  <div class="section-tag">Chapitre 07</div>
+  <h2 class="section-title">Quiz — Testez vos connaissances</h2>
+  <p class="section-desc">10 questions pour vérifier que vous avez bien assimilé les concepts fondamentaux de la virtualisation.</p>
+
+  <div class="quiz-container fade-in">
+    <div id="quiz-wrap">
+
+      <div class="quiz-q active" data-correct="1">
+        <div class="quiz-question">1/10 — Quel est le rôle principal d'un hyperviseur ?</div>
+        <div class="quiz-options">
+          <button class="quiz-option" onclick="answer(this, false)">Gérer les applications installées sur un serveur</button>
+          <button class="quiz-option" onclick="answer(this, true)">Créer et gérer des machines virtuelles sur du matériel physique</button>
+          <button class="quiz-option" onclick="answer(this, false)">Assurer la sécurité réseau d'une infrastructure</button>
+          <button class="quiz-option" onclick="answer(this, false)">Compresser les données sur les disques durs</button>
+        </div>
+        <div class="quiz-feedback"></div>
+        <div class="quiz-nav">
+          <span class="quiz-progress">Question 1 sur 10</span>
+          <button class="quiz-btn" onclick="nextQ()" disabled>Suivant →</button>
+        </div>
+      </div>
+
+      <div class="quiz-q" data-correct="0">
+        <div class="quiz-question">2/10 — Quelle est la principale différence entre un hyperviseur Type 1 et Type 2 ?</div>
+        <div class="quiz-options">
+          <button class="quiz-option" onclick="answer(this, true)">Type 1 s'installe directement sur le matériel, Type 2 sur un OS existant</button>
+          <button class="quiz-option" onclick="answer(this, false)">Type 1 gère les conteneurs, Type 2 gère les VM</button>
+          <button class="quiz-option" onclick="answer(this, false)">Type 1 est gratuit, Type 2 est payant</button>
+          <button class="quiz-option" onclick="answer(this, false)">Type 1 est plus lent que Type 2</button>
+        </div>
+        <div class="quiz-feedback"></div>
+        <div class="quiz-nav">
+          <span class="quiz-progress">Question 2 sur 10</span>
+          <button class="quiz-btn" onclick="nextQ()" disabled>Suivant →</button>
+        </div>
+      </div>
+
+      <div class="quiz-q" data-correct="2">
+        <div class="quiz-question">3/10 — Qu'est-ce que Docker ?</div>
+        <div class="quiz-options">
+          <button class="quiz-option" onclick="answer(this, false)">Un hyperviseur de type 1 pour Linux</button>
+          <button class="quiz-option" onclick="answer(this, false)">Un service de stockage cloud</button>
+          <button class="quiz-option" onclick="answer(this, true)">Une plateforme de conteneurisation permettant d'empaqueter et déployer des applications</button>
+          <button class="quiz-option" onclick="answer(this, false)">Un protocole réseau pour les datacenters</button>
+        </div>
+        <div class="quiz-feedback"></div>
+        <div class="quiz-nav">
+          <span class="quiz-progress">Question 3 sur 10</span>
+          <button class="quiz-btn" onclick="nextQ()" disabled>Suivant →</button>
+        </div>
+      </div>
+
+      <div class="quiz-q" data-correct="1">
+        <div class="quiz-question">4/10 — Kubernetes est utilisé pour :</div>
+        <div class="quiz-options">
+          <button class="quiz-option" onclick="answer(this, false)">Créer des machines virtuelles sur AWS</button>
+          <button class="quiz-option" onclick="answer(this, true)">Orchestrer et gérer des clusters de conteneurs à grande échelle</button>
+          <button class="quiz-option" onclick="answer(this, false)">Remplacer les hyperviseurs Type 1</button>
+          <button class="quiz-option" onclick="answer(this, false)">Chiffrer les communications réseau entre VM</button>
+        </div>
+        <div class="quiz-feedback"></div>
+        <div class="quiz-nav">
+          <span class="quiz-progress">Question 4 sur 10</span>
+          <button class="quiz-btn" onclick="nextQ()" disabled>Suivant →</button>
+        </div>
+      </div>
+
+      <div class="quiz-q" data-correct="3">
+        <div class="quiz-question">5/10 — Quel modèle cloud signifie "Infrastructure as a Service" ?</div>
+        <div class="quiz-options">
+          <button class="quiz-option" onclick="answer(this, false)">Une application livrée via navigateur web</button>
+          <button class="quiz-option" onclick="answer(this, false)">Une plateforme de développement gérée entièrement par le provider</button>
+          <button class="quiz-option" onclick="answer(this, false)">Des fonctions serverless facturées à l'exécution</button>
+          <button class="quiz-option" onclick="answer(this, true)">Des ressources virtualisées (VM, stockage, réseau) mises à disposition via internet</button>
+        </div>
+        <div class="quiz-feedback"></div>
+        <div class="quiz-nav">
+          <span class="quiz-progress">Question 5 sur 10</span>
+          <button class="quiz-btn" onclick="nextQ()" disabled>Suivant →</button>
+        </div>
+      </div>
+
+      <div class="quiz-q" data-correct="0">
+        <div class="quiz-question">6/10 — Lequel de ces hyperviseurs est open source et intégré au noyau Linux ?</div>
+        <div class="quiz-options">
+          <button class="quiz-option" onclick="answer(this, true)">KVM (Kernel-based Virtual Machine)</button>
+          <button class="quiz-option" onclick="answer(this, false)">VMware ESXi</button>
+          <button class="quiz-option" onclick="answer(this, false)">Microsoft Hyper-V</button>
+          <button class="quiz-option" onclick="answer(this, false)">Parallels Desktop</button>
+        </div>
+        <div class="quiz-feedback"></div>
+        <div class="quiz-nav">
+          <span class="quiz-progress">Question 6 sur 10</span>
+          <button class="quiz-btn" onclick="nextQ()" disabled>Suivant →</button>
+        </div>
+      </div>
+
+      <div class="quiz-q" data-correct="2">
+        <div class="quiz-question">7/10 — Un conteneur Docker, comparé à une VM, est :</div>
+        <div class="quiz-options">
+          <button class="quiz-option" onclick="answer(this, false)">Plus lent et plus consommateur de ressources</button>
+          <button class="quiz-option" onclick="answer(this, false)">Plus isolé et plus sécurisé</button>
+          <button class="quiz-option" onclick="answer(this, true)">Plus léger, plus rapide à démarrer, mais avec une isolation moins forte</button>
+          <button class="quiz-option" onclick="answer(this, false)">Identique en termes de performances et d'isolation</button>
+        </div>
+        <div class="quiz-feedback"></div>
+        <div class="quiz-nav">
+          <span class="quiz-progress">Question 7 sur 10</span>
+          <button class="quiz-btn" onclick="nextQ()" disabled>Suivant →</button>
+        </div>
+      </div>
+
+      <div class="quiz-q" data-correct="1">
+        <div class="quiz-question">8/10 — VDI (Virtual Desktop Infrastructure) désigne :</div>
+        <div class="quiz-options">
+          <button class="quiz-option" onclick="answer(this, false)">Une technologie de stockage distribué pour datacenter</button>
+          <button class="quiz-option" onclick="answer(this, true)">Des postes de travail hébergés sur des serveurs centraux, accessibles à distance</button>
+          <button class="quiz-option" onclick="answer(this, false)">Un protocole de virtualisation réseau SDN</button>
+          <button class="quiz-option" onclick="answer(this, false)">Un format de disque virtuel pour VMware</button>
+        </div>
+        <div class="quiz-feedback"></div>
+        <div class="quiz-nav">
+          <span class="quiz-progress">Question 8 sur 10</span>
+          <button class="quiz-btn" onclick="nextQ()" disabled>Suivant →</button>
+        </div>
+      </div>
+
+      <div class="quiz-q" data-correct="3">
+        <div class="quiz-question">9/10 — Quel service AWS est basé sur la virtualisation pour exécuter du code sans gérer de serveurs ?</div>
+        <div class="quiz-options">
+          <button class="quiz-option" onclick="answer(this, false)">Amazon EC2</button>
+          <button class="quiz-option" onclick="answer(this, false)">Amazon S3</button>
+          <button class="quiz-option" onclick="answer(this, false)">Amazon EBS</button>
+          <button class="quiz-option" onclick="answer(this, true)">AWS Lambda</button>
+        </div>
+        <div class="quiz-feedback"></div>
+        <div class="quiz-nav">
+          <span class="quiz-progress">Question 9 sur 10</span>
+          <button class="quiz-btn" onclick="nextQ()" disabled>Suivant →</button>
+        </div>
+      </div>
+
+      <div class="quiz-q" data-correct="0">
+        <div class="quiz-question">10/10 — Quelle technologie CPU est nécessaire pour la virtualisation matérielle x86 ?</div>
+        <div class="quiz-options">
+          <button class="quiz-option" onclick="answer(this, true)">Intel VT-x ou AMD-V (extensions de virtualisation)</button>
+          <button class="quiz-option" onclick="answer(this, false)">Intel Hyper-Threading uniquement</button>
+          <button class="quiz-option" onclick="answer(this, false)">Un processeur RISC-V dédié</button>
+          <button class="quiz-option" onclick="answer(this, false)">Une carte graphique NVIDIA compatible CUDA</button>
+        </div>
+        <div class="quiz-feedback"></div>
+        <div class="quiz-nav">
+          <span class="quiz-progress">Question 10 sur 10</span>
+          <button class="quiz-btn" onclick="showResult()" disabled>Voir résultats</button>
+        </div>
+      </div>
+
+      <!-- RESULT -->
+      <div id="quiz-result" style="display:none; text-align:center; padding: 2rem 0;">
+        <div id="score-display" style="font-family:'Syne',sans-serif; font-size:3rem; font-weight:800; color:var(--accent); margin-bottom:0.5rem;"></div>
+        <div id="score-msg" style="color:var(--text-muted); margin-bottom:2rem; font-size:1rem;"></div>
+        <button class="quiz-btn" onclick="resetQuiz()">↺ Recommencer le quiz</button>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SECTION 8: GLOSSAIRE -->
+<section id="glossaire">
+  <div class="section-tag">Chapitre 08</div>
+  <h2 class="section-title">Glossaire</h2>
+  <p class="section-desc">Les termes essentiels de la virtualisation expliqués simplement.</p>
+
+  <div class="glossary-grid fade-in">
+    <div class="glossary-item">
+      <div class="glossary-term">Hyperviseur</div>
+      <div class="glossary-def">Logiciel qui crée et gère des machines virtuelles en allouant les ressources physiques entre elles.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Machine Virtuelle (VM)</div>
+      <div class="glossary-def">Émulation d'un ordinateur complet, avec son propre OS, CPU, RAM et stockage virtuels, tournant sur un hôte physique.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Conteneur</div>
+      <div class="glossary-def">Unité légère d'exécution partageant le noyau du système hôte. Plus rapide et léger qu'une VM complète.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Snapshot</div>
+      <div class="glossary-def">Capture de l'état complet d'une VM à un instant T. Permet de revenir à cet état en cas de problème.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">vMotion / Live Migration</div>
+      <div class="glossary-def">Migration à chaud d'une VM d'un serveur physique à un autre sans interruption de service.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Template / Image</div>
+      <div class="glossary-def">Modèle de VM préconfigurée utilisé pour déployer rapidement de nouvelles instances identiques.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Namespace (Linux)</div>
+      <div class="glossary-def">Mécanisme kernel Linux isolant les ressources système entre processus. Base de l'isolation des conteneurs.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">cgroups</div>
+      <div class="glossary-def">Control Groups : fonctionnalité Linux limitant et mesurant les ressources (CPU, RAM) allouées à des groupes de processus.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">SDN</div>
+      <div class="glossary-def">Software-Defined Networking : architecture réseau qui sépare le plan de contrôle du plan de données, géré par logiciel.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">NFV</div>
+      <div class="glossary-def">Network Functions Virtualization : virtualisation des équipements réseau (firewall, routeur, load balancer) sur des serveurs standards.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">IaaS / PaaS / SaaS</div>
+      <div class="glossary-def">Modèles de services cloud : Infrastructure, Plateforme et Logiciel en tant que service.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Kubernetes (K8s)</div>
+      <div class="glossary-def">Système d'orchestration open source pour automatiser le déploiement, la mise à l'échelle et la gestion de conteneurs.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">VDI</div>
+      <div class="glossary-def">Virtual Desktop Infrastructure : postes de travail hébergés sur serveurs centraux et accessibles à distance via protocoles RDP/PCoIP/HDX.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">QEMU</div>
+      <div class="glossary-def">Quick EMUlator : émulateur open source pouvant aussi fonctionner en mode virtualisation avec KVM pour des performances natives.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Overcommitment</div>
+      <div class="glossary-def">Technique d'allocation de plus de ressources virtuelles qu'il n'en existe physiquement, en tablant sur l'utilisation partielle des VM.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Bare Metal</div>
+      <div class="glossary-def">Serveur physique dédié sans couche de virtualisation. Offre les meilleures performances brutes pour les workloads intensifs.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Pod (Kubernetes)</div>
+      <div class="glossary-def">Unité de déploiement de base dans Kubernetes, contenant un ou plusieurs conteneurs partageant réseau et stockage.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">vSAN</div>
+      <div class="glossary-def">Virtual SAN de VMware : agrège les disques locaux des serveurs ESXi pour former un stockage distribué partagé haute performance.</div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>🖥️ <strong>La Virtualisation de A à Z</strong> — Guide complet 2024</p>
+  <p style="margin-top:0.5rem; font-size:0.78rem;">Créé avec passion pour les passionnés de technologie</p>
+</footer>
+
+<script>
+  // SCROLL ANIMATION
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+  // QUIZ
+  let currentQ = 0;
+  let score = 0;
+  const questions = document.querySelectorAll('.quiz-q');
+  const total = questions.length;
+
+  function answer(btn, isCorrect) {
+    const q = questions[currentQ];
+    const opts = q.querySelectorAll('.quiz-option');
+    const feedback = q.querySelector('.quiz-feedback');
+    const nextBtn = q.querySelector('.quiz-btn');
+
+    opts.forEach(o => o.disabled = true);
+    nextBtn.disabled = false;
+
+    if (isCorrect) {
+      btn.classList.add('correct');
+      score++;
+      feedback.textContent = '✅ Bonne réponse ! Excellent.';
+      feedback.className = 'quiz-feedback show correct';
+    } else {
+      btn.classList.add('wrong');
+      opts.forEach(o => { if (o.onclick.toString().includes('true')) o.classList.add('correct'); });
+      feedback.textContent = '❌ Pas tout à fait. La bonne réponse est surlignée en vert.';
+      feedback.className = 'quiz-feedback show wrong';
+    }
+  }
+
+  function nextQ() {
+    questions[currentQ].classList.remove('active');
+    currentQ++;
+    if (currentQ < total) questions[currentQ].classList.add('active');
+  }
+
+  function showResult() {
+    questions[currentQ].classList.remove('active');
+    const result = document.getElementById('quiz-result');
+    const scoreDisplay = document.getElementById('score-display');
+    const scoreMsg = document.getElementById('score-msg');
+    result.style.display = 'block';
+    scoreDisplay.textContent = score + ' / ' + total;
+    const msgs = [
+      [0, 4, '📚 Continuez à apprendre ! Relisez les chapitres.'],
+      [5, 6, '👍 Pas mal ! Vous avez des bases solides.'],
+      [7, 8, '🎯 Très bien ! Vous maîtrisez bien la virtualisation.'],
+      [9, 10, '🏆 Excellent ! Vous êtes un expert en virtualisation !']
+    ];
+    scoreMsg.textContent = msgs.find(([min, max]) => score >= min && score <= max)[2];
+  }
+
+  function resetQuiz() {
+    currentQ = 0;
+    score = 0;
+    document.getElementById('quiz-result').style.display = 'none';
+    questions.forEach(q => {
+      q.classList.remove('active');
+      q.querySelectorAll('.quiz-option').forEach(o => {
+        o.classList.remove('correct', 'wrong');
+        o.disabled = false;
+      });
+      q.querySelector('.quiz-feedback').className = 'quiz-feedback';
+      q.querySelector('.quiz-btn').disabled = true;
+    });
+    questions[0].classList.add('active');
+  }
+</script>
+</body>
+</html>
